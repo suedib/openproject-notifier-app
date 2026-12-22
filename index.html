@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#00463c">
 <title>Benachrichtigungszentrale</title>
-<meta name="claude:search" content="Benachrichtigungszentrale für OpenProject, ohne Verbindung mit Beispieldaten. Man filtert Meldungen nach Kunde oder eigenem Team, Abteilung, Statuswechsel, Projekt, Grund, Typ, Priorität und Person, blendet Werte gezielt aus und speichert Ansichten. Dunkelgrüne Kopfzeile, Liste mit Filterspalte. Auch: Inbox, Posteingang, Notification Center.">
+<meta name="claude:search" content="Benachrichtigungszentrale für OpenProject, ohne Verbindung mit Beispieldaten. Man filtert Meldungen nach Kunde oder eigenem Team, Zuordnung, Statuswechsel, Projekt, Grund, Typ, Priorität und Person, blendet Werte gezielt aus und speichert Ansichten. Dunkelgrüne Kopfzeile, Liste mit Filterspalte. Auch: Inbox, Posteingang, Notification Center.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1715);--ink:light-dark(#10211e,#e8f1ee);--mut:light-dark(#53655f,#9db1ab);--line:light-dark(#d9e2df,#263a35);--soft:light-dark(#eff5f2,#13241f);--head:#00463c;--lime:#e6f5c8;--on:light-dark(#00594c,#bfe58a);--onink:light-dark(#fff,#10211e);--bad:light-dark(#b8321c,#ff8a75)}
@@ -67,8 +67,16 @@ aside.on #done{display:block;position:sticky;bottom:0;width:100%;margin-top:12px
 a.b{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;font-size:14px;text-decoration:none}
 dialog{width:min(520px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px}dialog::backdrop{background:#0008}
 dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0;font-size:14px}dialog input{width:100%;margin-top:4px}dialog code{display:block;background:var(--soft);padding:8px 10px;border-radius:6px;overflow-wrap:anywhere;user-select:all;margin:2px 0 8px}dialog .bar{margin:14px 0 0}#cerr{color:var(--bad)}
+.ht{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}.ht p{grid-column:1}#fold{grid-column:2;grid-row:1/3;align-self:start;background:none;border-color:#ffffff66;color:#fff;font-size:14px;min-height:40px}
+#busy{display:block;font-size:14px;margin:-4px 0 10px}#busy:empty{display:none}
+#head.min{padding-top:6px}#head.min .hb{display:none}#head.min h1{font-size:17px;letter-spacing:0}#head.min .ht p{margin:0 0 4px;font-size:14px}#head.min #busy{margin:0 0 4px}
+.t{color:light-dark(oklch(from var(--c,var(--ink)) min(l,.5) c h),oklch(from var(--c,var(--ink)) max(l,.78) c h))}.t b{font-weight:500;font-variant-numeric:tabular-nums;margin-right:3px}
+.k{display:inline-block;border-radius:5px;padding:0 7px;font-size:13px;font-weight:600;line-height:20px;color:light-dark(oklch(from var(--k) .42 c h),oklch(from var(--k) .86 calc(c*.7) h));background:light-dark(oklch(from var(--k) .94 calc(c*.3) h),oklch(from var(--k) .32 calc(c*.5) h))}
+.o{padding-right:4px}.s .o{padding:5px 0}.s .t,.s .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n.s>i{margin-top:12px}
+.m strong{color:var(--ink);font-weight:600}
+@media(max-width:760px){.s .lg{display:none}}
 </style></head><body>
-<header><h1>Benachrichtigungszentrale</h1><p id="stat"></p><div class="hb"><select id="inst" aria-label="Instanz" hidden></select><button id="conn">Verbinden</button><button id="ref" hidden>Aktualisieren</button><span id="busy" role="status"></span></div><nav id="views" aria-label="Ansichten"></nav></header>
+<header id="head"><div class="ht"><h1>Benachrichtigungszentrale</h1><p id="stat"></p><button id="fold" aria-controls="hb"></button></div><div class="hb" id="hb"><select id="inst" aria-label="Instanz" hidden></select><button id="conn">Verbinden</button><button id="ref" hidden>Aktualisieren</button></div><span id="busy" role="status"></span><nav id="views" aria-label="Ansichten"></nav></header>
 <main>
 <aside id="panel" aria-label="Filter">
 <div class="top"><h3>Filter</h3><button id="reset">Zurücksetzen</button></div>
@@ -79,7 +87,7 @@ dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0
 <label class="ck"><input type="checkbox" id="wait"> Wartet auf uns (Kunde war zuletzt aktiv)</label>
 <p class="hint">+ zeigt nur diese Werte, − blendet sie aus.</p>
 <div id="fac"></div>
-<p class="hint">Wer in OpenProject eine Abteilung hat, zählt zu uns, alle anderen als Kunde.</p>
+<p class="hint">Wer in OpenProject eine Mitarbeiterzuordnung hat, zählt zu uns, alle anderen als Kunde.</p>
 <form class="save" id="save"><input type="text" id="vname" maxlength="30" placeholder="Name der Ansicht" aria-label="Name der Ansicht"><button class="pri">Ansicht speichern</button></form>
 <button id="delv" hidden>Diese Ansicht löschen</button>
 <button id="done" class="pri"></button>
@@ -87,7 +95,7 @@ dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0
 <section>
 <p id="msg" role="alert" hidden></p><button id="new" class="pri" hidden></button>
 <div class="bar"><input type="search" id="q" placeholder="Suchen, z. B. Rechnung -Test" aria-label="Suchen, mit Minus ausschließen"><button id="open"></button>
-<select id="group" aria-label="Gruppieren"><option value="day">Nach Tag</option><option value="project">Nach Projekt</option><option value="wp">Nach Arbeitspaket</option><option value="actor">Nach Person</option><option value="reason">Nach Grund</option><option value="side">Nach Kunde/uns</option><option value="dept">Nach Abteilung</option></select></div>
+<select id="group" aria-label="Gruppieren"><option value="day">Nach Tag</option><option value="project">Nach Projekt</option><option value="wp">Nach Arbeitspaket</option><option value="actor">Nach Person</option><option value="reason">Nach Grund</option><option value="side">Nach Kunde/uns</option><option value="dept">Nach Zuordnung</option></select><button id="dens"></button></div>
 <div id="act"></div>
 <div class="sum"><strong id="cnt" aria-live="polite"></strong><button id="all">Alle angezeigten als gelesen</button></div>
 <div id="list"></div>
@@ -96,7 +104,7 @@ dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Verbindung zu OpenProject</h2>
 <p class="hint">Diese Werte zuerst in der OpenProject-Administration eintragen:</p>
 <span class="hint">CORS, erlaubter Ursprung</span><code id="origin"></code><span class="hint">OAuth-Anwendung, Weiterleitungs-URL</span><code id="redir"></code>
-<form id="cf"><label>Name (frei wählbar)<input type="text" id="oname" maxlength="40" autocomplete="off" placeholder="z. B. Große Instanz"></label><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><label>Benutzerfeld, das nur bei eigenen Mitarbeitern gefüllt ist<input type="text" id="ofld" maxlength="100" autocomplete="off" placeholder="Abteilung"></label><p id="cerr" role="alert"></p>
+<form id="cf"><label>Name (frei wählbar)<input type="text" id="oname" maxlength="40" autocomplete="off" placeholder="z. B. Große Instanz"></label><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><label>Benutzerfeld, das nur bei eigenen Mitarbeitern gefüllt ist<input type="text" id="ofld" maxlength="100" autocomplete="off" placeholder="Mitarbeiterzuordnung"></label><p id="cerr" role="alert"></p>
 <div class="bar"><button class="pri">Anmelden</button><button type="button" id="close">Schließen</button><button type="button" id="off">Instanz entfernen</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 <script>{
@@ -109,7 +117,9 @@ const host=u=>u.replace(/^https:\/\//,'');
 const INST=raw.get('list')||[],CFG=INST.find(i=>i.url===raw.get('act'))||INST[0]||null,TOK='tok.'+CFG?.url,PRE=CFG?`opl.${CFG.url}.`:'opn.';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(PRE+k))??d}catch{return d}},set(k,v){try{localStorage.setItem(PRE+k,JSON.stringify(v))}catch{}}};
 const REASON={mentioned:'Erwähnt',assigned:'Zugewiesen',responsible:'Verantwortlich',watched:'Beobachtet',commented:'Kommentiert',created:'Neu erstellt',processed:'Status geändert',prioritized:'Priorität geändert',scheduled:'Termin geändert',dateAlert:'Terminwarnung',subscribed:'Abonniert',shared:'Geteilt',reminder:'Erinnerung'};
-const DIM={side:'Aktivität von',to:'Status geändert auf',dept:'Abteilung',project:'Projekt',reason:'Grund',type:'Typ',status:'Status',prio:'Priorität',actor:'Ausgelöst von',assignee:'Zugewiesen an'};
+const HUE={mentioned:'#c2187a',assigned:'#1d5fd6',responsible:'#5b3fd1',watched:'#5f6f78',commented:'#0b8074',created:'#4d8a10',processed:'#8a2fc0',prioritized:'#d06a00',scheduled:'#0a86b8',dateAlert:'#cf2a1b',subscribed:'#5f6f78',shared:'#a0522d',reminder:'#a88400'};
+const TC=new Map([['Aufgabe','#1a67a3'],['Fehler','#c0392b'],['Feature','#2f8f3a']]);
+const DIM={side:'Aktivität von',to:'Status geändert auf',dept:'Mitarbeiterzuordnung',project:'Projekt',reason:'Grund',type:'Typ',status:'Status',prio:'Priorität',actor:'Ausgelöst von',assignee:'Zugewiesen an'};
 /* Beispieldaten: 120 Arbeitspakete, 300 Meldungen pro Tag über 7 Tage */
 const CLOSED=['Erledigt','Closed','Out of scope'],STATUS=['Neu','In Bearbeitung','Wartet auf Kunde','Im Test',...CLOSED];
 const PROJ={'ERP-Einführung Nordwerk':['Sandra Pohl','Karim Aziz'],'Rollout Halden Technik':['Birgit Lorenz'],'Portal Weber Logistik':['Oliver Frank','Mina Sato'],'Migration Alsterbau':['Petra Winkler'],'Support Rheinform':['Georg Ulrich','Sandra Pohl']};
@@ -127,13 +137,13 @@ let N=CFG?[]:Array.from({length:2100},(_,i)=>{const w=pick(WP);let reason=pick([
  let to='';if(reason==='processed'){to=seen.has(w.id)?pick(STATUS.slice(1)):w.status;seen.add(w.id)}
  const text={mentioned:'@Du: '+say,commented:say,watched:say,assigned:'Dir zugewiesen.',responsible:'Du bist jetzt verantwortlich.',created:'Das Arbeitspaket wurde angelegt.',processed:'Neuer Status: '+to,prioritized:'Neue Priorität: '+w.prio,scheduled:'Neuer Termin: '+dt(w.due),dateAlert:w.due<0?`Seit ${-w.due} Tag${w.due<-1?'en':''} überfällig`:w.due?`Fällig in ${w.due} Tag${w.due>1?'en':''}`:'Heute fällig'}[reason];
  return{...w,assignee:reason==='assigned'?'Ich':w.assignee,wp:w.id,id,reason,actor,to,text,dueText:dt(w.due),at:now-(i*4.8+rnd(4))*6e4,over:w.due<0&&!closed(w),read:readMap[id]??(i>450&&rnd(6)>0)}});
-/* Benutzerdefiniertes Feld "Abteilung" ist nur bei eigenen Mitarbeitern gefüllt */
+/* Benutzerdefiniertes Feld "Mitarbeiterzuordnung" ist nur bei eigenen Mitarbeitern gefüllt */
 {const last={};for(const n of N){n.side=n.actor==='System'?'System':DEPT[n.actor]?'Uns':'Kunde';n.dept=DEPT[n.actor]||'';if(n.side!=='System')last[n.wp]??=n.side}
  for(const n of N)n.wait=last[n.wp]==='Kunde'&&!CLOSED.includes(n.status)}
 const copy=o=>JSON.parse(JSON.stringify(o));
 const blank=o=>({q:'',days:0,read:'u',over:false,wait:false,inc:{},exc:{},...o});
 const BASE=[{n:'Alle ungelesenen',f:blank()},{n:'Vom Kunden',f:blank({inc:{side:['Kunde']}})},{n:'Von uns',f:blank({inc:{side:['Uns']}})},{n:'Wartet auf uns',f:blank({wait:true})},{n:'Abgeschlossen',f:blank({inc:{to:[...CLOSED]}})},{n:'Brennt',f:blank({over:true,inc:{prio:['Hoch','Sofort']}})},{n:'An mich',f:blank({inc:{reason:['mentioned','assigned','responsible']}})}];
-let own=store.get('views',[]),cur=store.get('cur2',0),F=blank(copy(store.get('f',BASE[0].f))),group=store.get('group','day'),lim=50,openId=null,undo=null,timer;
+let own=store.get('views',[]),cur=store.get('cur2',0),F=blank(copy(store.get('f',BASE[0].f))),group=store.get('group','day'),lim=50,open=new Set,dense=raw.get('dense')??true,undo=null,timer;
 const openF=new Set(['side','to','project']),views=()=>[...BASE,...own];
 const norm=f=>JSON.stringify([f.q,f.days,f.read,f.over,!!f.wait,...['inc','exc'].map(k=>Object.keys(DIM).map(d=>[...(f[k][d]||[])].sort()))]);
 const label=(d,v)=>d==='reason'?REASON[v]||v:v;
@@ -145,10 +155,11 @@ function hit(n,f,skip){
 function toggle(k,d,v){const o=k==='inc'?'exc':'inc',a=F[k][d]||[];F[o][d]=(F[o][d]||[]).filter(x=>x!==v);F[k][d]=a.includes(v)?a.filter(x=>x!==v):[...a,v];lim=50;draw()}
 const day=t=>{const a=new Date(t),b=new Date(),k=Math.round((new Date(b).setHours(0,0,0,0)-new Date(a).setHours(0,0,0,0))/864e5);return k===0?'Heute':k===1?'Gestern':a.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})};
 const time=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-const key=n=>group==='day'?day(n.at):group==='wp'?`#${n.wp} ${n.subject}`:label(group,n[group])||'Ohne Abteilung';
+const key=n=>group==='day'?day(n.at):group==='wp'?`#${n.wp} ${n.subject}`:label(group,n[group])||'Ohne Zuordnung';
 function setRead(ns,v,m){undo=ns.map(n=>[n,n.read]);ns.forEach(n=>{n.read=readMap[n.id]=v});if(CFG)syncRead(ns.map(n=>[n,v]));else store.set('read2',readMap);toast(m,true);draw()}
 function toast(m,u){const t=$('toast');t.hidden=false;t.firstChild.textContent=m;t.lastChild.hidden=!u;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,6000)}
-const row=n=>`<article class="n ${n.read?'r':''}"><i></i><button class="o" data-o="${n.id}" aria-expanded="${openId===n.id}"><span class="t">${esc(n.subject)}</span><span class="m">${esc(label('reason',n.reason))} · ${esc(n.text||'Details werden geladen oder fehlen')}</span><span class="m">${esc(n.project)} · ${esc(n.actor)}${n.side==='Kunde'?' (Kunde)':n.dept?` (${esc(n.dept)})`:''} · ${group==='day'?'':day(n.at)+', '}${time(n.at)}${n.over?' · <em>überfällig</em>':''}</span></button><button data-r="${n.id}" aria-label="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}" title="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}">${n.read?'↺':'✓'}</button>${openId===n.id?`<div class="d"><dl><dt>Paket</dt><dd>#${n.wp}, ${esc(n.type)}</dd><dt>Status</dt><dd>${esc(n.status)}</dd><dt>Priorität</dt><dd>${esc(n.prio)}</dd><dt>Zugewiesen an</dt><dd>${esc(n.assignee)}</dd><dt>Termin</dt><dd>${esc(n.dueText)}</dd></dl><div>${CFG&&n.wp?`<a class="b pri" target="_blank" rel="noopener" href="${esc(CFG.url)}/work_packages/${n.wp}/activity">In OpenProject öffnen</a>`:''}<button data-only="${n.wp}">Alles zu diesem Paket</button><button data-x="project" data-v="${esc(n.project)}">Projekt ausblenden</button><button data-x="reason" data-v="${esc(n.reason)}">„${esc(label('reason',n.reason))}“ ausblenden</button></div></div>`:''}</article>`;
+const row=n=>{const on=open.has(n.id),sm=dense&&!on,c=TC.get(n.type),when=`${group==='day'?'':day(n.at)+', '}${time(n.at)}`,late=n.over?' · <em>überfällig</em>':'',kind=`<span class="k" style="--k:${HUE[n.reason]||'#5f6f78'}">${n.reason==='processed'?'Status<span class="lg"> geändert</span>':esc(label('reason',n.reason))}</span>`,who=esc(n.actor)+(n.side==='Kunde'?' (Kunde)':n.dept?` (${esc(n.dept)})`:'');
+ return`<article class="n ${n.read?'r':''} ${sm?'s':''}"><i></i><button class="o" data-o="${n.id}" aria-expanded="${on}"><span class="t" ${c?`style="--c:${c}"`:''} title="${esc(n.type)}">${n.wp?`<b>#${n.wp}</b> `:''}${esc(n.subject)}</span>${sm?`<span class="m">${kind} ${n.to?`<strong>→ ${esc(n.to)}</strong> · `:''}${when} · ${who}${late}</span>`:`<span class="m">${kind} ${esc(n.text||'Details werden geladen oder fehlen')}</span><span class="m">${esc(n.project)} · ${who} · ${when}${late}</span>`}</button><button data-r="${n.id}" aria-label="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}" title="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}">${n.read?'↺':'✓'}</button>${on?`<div class="d"><dl><dt>Typ</dt><dd>${esc(n.type)}</dd><dt>Status</dt><dd>${esc(n.status)}</dd><dt>Priorität</dt><dd>${esc(n.prio)}</dd><dt>Zugewiesen an</dt><dd>${esc(n.assignee)}</dd><dt>Termin</dt><dd>${esc(n.dueText)}</dd></dl><div>${CFG&&n.wp?`<a class="b pri" target="_blank" rel="noopener" href="${esc(CFG.url)}/work_packages/${n.wp}/activity">In OpenProject öffnen</a>`:''}<button data-only="${n.wp}">Alles zu diesem Paket</button><button data-x="project" data-v="${esc(n.project)}">Projekt ausblenden</button><button data-x="reason" data-v="${esc(n.reason)}">„${esc(label('reason',n.reason))}“ ausblenden</button></div></div>`:''}</article>`};
 function draw(){
  store.set('f',F);store.set('cur2',cur);store.set('group',group);
  const vs=views();if(!vs[cur])cur=0;const L=N.filter(n=>hit(n,F)),un=N.filter(n=>!n.read);
@@ -161,22 +172,25 @@ function draw(){
  return`<details data-d="${d}" ${openF.has(d)?'open':''}><summary>${DIM[d]}<span>${k?k+' aktiv':''}</span></summary>${Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([v,x])=>`<div class="v"><span>${esc(label(d,v))}</span><s>${x}</s>${['inc','exc'].map(z=>`<button data-k="${z}" data-d="${d}" data-v="${esc(v)}" aria-pressed="${!!F[z][d]?.includes(v)}" aria-label="${esc(label(d,v))} ${z==='inc'?'anzeigen':'ausblenden'}">${z==='inc'?'+':'−'}</button>`).join('')}</div>`).join('')}</details>`}).join('');
  const A=['inc','exc'].flatMap(k=>Object.keys(DIM).flatMap(d=>(F[k][d]||[]).map(v=>`<button class="${k==='exc'?'no':''}" data-k="${k}" data-d="${d}" data-v="${esc(v)}" aria-label="Filter ${esc(label(d,v))} entfernen">${esc(label(d,v))} ×</button>`)));
  $('act').innerHTML=A.join('');const extra=A.length+(F.over?1:0)+(F.wait?1:0)+(F.days?1:0);$('open').textContent='Filter'+(extra?` (${extra})`:'');
- $('cnt').textContent=L.length===1?'1 Meldung':L.length+' Meldungen';$('done').textContent=`${$('cnt').textContent} anzeigen`;
- $('all').disabled=!L.some(n=>!n.read);$('delv').hidden=cur<BASE.length;
+ $('dens').textContent=dense?'Ausführlich':'Kompakt';$('dens').title=dense?'Alle Einträge aufklappen':'Alle Einträge minimieren';$('cnt').textContent=L.length===1?'1 Meldung':L.length+' Meldungen';$('done').textContent=`${$('cnt').textContent} anzeigen`;
+ queueMicrotask(more);$('all').disabled=!L.some(n=>!n.read);$('delv').hidden=cur<BASE.length;
  const all=new Map;for(const n of L){const k=key(n);all.has(k)?all.get(k).push(n):all.set(k,[n])}
  let left=lim,h='';for(const[k,ns]of all){if(left<=0)break;h+=`<h2>${esc(k)}<span>${ns.length}</span></h2>`+ns.slice(0,left).map(row).join('');left-=ns.length}
  $('list').innerHTML=L.length?h+(L.length>lim?'<p><button id="more">Weitere anzeigen</button></p>':''):'<p class="empty">Keine Meldung passt zu diesen Filtern.</p>'}
 /* Nach dem Neuzeichnen den Tastaturfokus wiederherstellen */
 function keep(fn){const a=document.activeElement,box=a?.closest?.('#fac,#list,#views'),s=box&&a.tagName==='BUTTON'?'#'+box.id+' button'+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):'';fn();if(s)document.querySelector(s)?.focus({preventScroll:true})}
-const show=()=>{const n=$('views'),b=n.querySelector('[aria-pressed=true]');if(b)n.scrollLeft=b.offsetLeft-n.offsetLeft-16},go=i=>{cur=i;F=copy(views()[i].f);lim=50;openId=null;draw();show()};
+const show=()=>{const n=$('views'),b=n.querySelector('[aria-pressed=true]');if(b)n.scrollLeft=b.offsetLeft-n.offsetLeft-16},go=i=>{cur=i;F=copy(views()[i].f);lim=50;open.clear();draw();show()};
+const fold=on=>{$('head').classList.toggle('min',on);$('fold').textContent=on?'Mehr':'Einklappen';$('fold').setAttribute('aria-expanded',!on);$('fold').setAttribute('aria-label',on?'Kopfbereich ausklappen':'Kopfbereich einklappen')};
 const byId=i=>N.find(n=>n.id===+i),panel=on=>{$('panel').classList.toggle('on',on);document.body.style.overflow=on?'hidden':'';(on?$('reset'):$('open')).focus()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;keep(()=>{
  if(s.k)toggle(s.k,s.d,s.v);
  else if(s.i)go(+s.i)
- else if(s.o){openId=openId===+s.o?null:+s.o;draw()}
+ else if(s.o){open.delete(+s.o)||open.add(+s.o);draw()}
  else if(s.r){const n=byId(s.r);setRead([n],!n.read,n.read?'Als ungelesen markiert':'Als gelesen markiert')}
  else if(s.x){if(!F.exc[s.x]?.includes(s.v))toggle('exc',s.x,s.v);toast(label(s.x,s.v)+' ausgeblendet')}
  else if(s.only){F=blank({q:'#'+s.only,read:'a'});lim=50;draw()}
+ else if(b.id==='dens'){dense=!dense;open.clear();raw.set('dense',dense);draw()}
+ else if(b.id==='fold'){const on=!$('head').classList.contains('min');raw.set('fold',on);fold(on)}
  else if(b.id==='more'){lim+=50;draw()}
  else if(b.id==='reset'){F=blank();cur=0;draw()}
  else if(b.id==='all'){const L=N.filter(n=>hit(n,F)&&!n.read);setRead(L,true,L.length+' als gelesen markiert')}
@@ -190,6 +204,8 @@ $('vsel').onchange=e=>{if(e.target.value)go(+e.target.value)};$('read').onchange
 $('save').onsubmit=e=>{e.preventDefault();const n=$('vname').value.trim();if(!n){toast('Bitte einen Namen eingeben');$('vname').focus();return}
  const i=own.findIndex(v=>v.n===n),v={n,f:copy(F)};if(i<0)own.push(v);else own[i]=v;cur=BASE.length+(i<0?own.length-1:i);store.set('views',own);$('vname').value='';draw();if($('panel').classList.contains('on'))panel(false);show();toast(`„${n}“ gespeichert, oben als Reiter`)};
 /* ---------- Anbindung an OpenProject ---------- */
+/* Standardname des Benutzerfelds, danach der früher verwendete */
+const STD=['Mitarbeiterzuordnung','Abteilung'];
 const HERE=location.origin+location.pathname.replace(/index\.html$/,'');
 const msg=t=>{$('msg').textContent=t||'';$('msg').hidden=!t},busy=t=>{$('busy').textContent=t||''};
 class ApiError extends Error{constructor(status,m){super(m);this.status=status}}
@@ -212,9 +228,10 @@ const plain=h=>new DOMParser().parseFromString(h||'','text/html').body.textConte
 async function connect(name,url,id){
  const b=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),rand=()=>b(crypto.getRandomValues(new Uint8Array(32)));
  const v=rand(),state=rand(),ch=b(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
- const old=INST.find(i=>i.url===url),c={name:name||host(url),url,id,field:$('ofld').value.trim()||'Abteilung'};
+ const old=INST.find(i=>i.url===url),c={name:name||host(url),url,id,field:$('ofld').value.trim()||STD[0]};
  if(!old&&CFG)try{const k=`opl.${url}.views`;if(localStorage.getItem(k)==null&&own.length)localStorage.setItem(k,JSON.stringify(own))}catch{}
- raw.set('list',old?INST.map(i=>i===old?c:i):[...INST,c]);raw.set('act',url);raw.set('tok.'+url,null);raw.set('pkce',{v,state});
+ raw.set('list',old?INST.map(i=>i===old?c:i):[...INST,c]);raw.set('act',url);raw.set('tok.'+url,null);try{sessionStorage.removeItem('opcache.'+url)}catch{}
+ raw.set('pkce',{v,state});
  location.assign(url+'/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:id,redirect_uri:HERE,scope:'api_v3',state,code_challenge:ch,code_challenge_method:'S256'}))}
 const wps=new Map,acts=new Map,lastBy=new Map,users=new Map;let field=null,why='',cut=0,loading=false,fullAt=0,pending=[];
 const today=()=>{const d=new Date;return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -223,7 +240,7 @@ async function loadWps(ids){const l=[...ids],parts=[];while(l.length)parts.push(
  await pool(parts,async p=>{const f=[{id:{operator:'=',values:p.map(String)}}];for(const w of els(await api(`/work_packages?pageSize=100&${flt(f)}`)))wps.set(w.id,w)},3)}
 function readAct(a){let to='',parts=[];for(const d of a.details||[]){const el=new DOMParser().parseFromString(d.html||'','text/html');if(el.querySelector('strong')?.textContent.trim()==='Status'&&!el.querySelector('strike'))to=[...el.querySelectorAll('i')].pop()?.textContent.trim()||'';parts.push(plain(d.html)||d.raw||'')}
  const c=plain(a.comment?.html)||a.comment?.raw||'';acts.set(a.id,{to,text:[c,...parts].filter(Boolean).join(' · ').slice(0,300)})}
-async function loadActs(ids,step){let done=0;await pool(ids,async id=>{try{const e=els(await api(`/work_packages/${id}/activities`));e.forEach(readAct);const l=e.reduce((m,a)=>!m||Date.parse(a.createdAt)>Date.parse(m.createdAt)?a:m,null);if(l)lastBy.set(id,idOf(l._links.user))}catch(e){if(!e.status||e.status===401)throw e}
+async function loadActs(ids,step){let done=0;await pool(ids,async id=>{try{const e=els(await api(`/work_packages/${id}/activities`));e.forEach(readAct);const l=e.reduce((m,a)=>!m||Date.parse(a.createdAt)>Date.parse(m.createdAt)?a:m,null);if(l)lastBy.set(id,idOf(l._links.user));got.set(id,wps.get(id)?.updatedAt)}catch(e){if(!e.status||e.status===401)throw e}
  step(++done)})}
 async function loadUsers(ids){await pool([...ids].filter(i=>i&&!users.has(i)),async id=>{try{const u=await api('/users/'+id);const v=field?u[field]??u._links?.[field]:null;const s=(Array.isArray(v)?v:[v]).map(x=>x&&typeof x==='object'?x.title||x.raw||'':x??'').filter(Boolean).join(', ');users.set(id,{name:u.name,dept:s.trim()})}catch(e){if(!e.status||e.status===401)throw e;users.set(id,null)}})}
 function make(e){const l=e._links,wp=idOf(l.resource),w=wps.get(wp),W=w?._links||{},a=acts.get(idOf(l.activity)),act=idOf(l.actor),u=users.get(act),due=w?.dueDate||w?.date||'',status=W.status?.title||'';
@@ -231,29 +248,40 @@ function make(e){const l=e._links,wp=idOf(l.resource),w=wps.get(wp),W=w?._links|
  const lb=lastBy.get(wp);
  return{id:+e.id,wp,subject:w?.subject||l.resource?.title||'Ohne Titel',project:l.project?.title||'',type:W.type?.title||'',status,prio:W.priority?.title||'',assignee:W.assignee?.title||'Niemand',reason:e.reason,actor:l.actor?.title||u?.name||'System',side:side(act,l.actor?.title),dept:u?.dept||'',to:a?.to||'',text:a?.text||(e.reason==='dateAlert'?'Termin: '+(due?deDate(due):'offen'):''),at:Date.parse(e.createdAt),dueText:due?deDate(due):'Kein Termin',over:!!due&&due<today()&&!shut,wait:!!lb&&!shut&&side(lb,users.get(lb)?.name)==='Kunde',read:!!e.readIAN,raw:e}}
 const deDate=s=>s.split('-').reverse().join('.');
+/* Geladene Aktivitäten bleiben bis zum Schließen des Tabs erhalten; neu geladen wird nur, was sich geändert hat */
+const got=new Map,CK='opcache.'+CFG?.url;let rest=[];
+const clearCache=()=>{try{sessionStorage.removeItem(CK)}catch{}};
+function loadCache(){try{const c=JSON.parse(sessionStorage.getItem(CK));if(!c)return;c.w.forEach(([id,u,l])=>{got.set(id,u);if(l)lastBy.set(id,l)});c.a.forEach(([id,t,x])=>acts.set(id,{to:t,text:x}));c.u.forEach(([id,u])=>users.set(id,u))}catch{clearCache()}}
+function saveCache(){try{const a=new Set(N.map(n=>idOf(n.raw._links.activity)));sessionStorage.setItem(CK,JSON.stringify({w:[...got].map(([id,u])=>[id,u,lastBy.get(id)]),a:[...acts].filter(([id])=>a.has(id)).map(([id,x])=>[id,x.to,x.text]),u:[...users].filter(x=>x[1])}))}catch{clearCache()}}
+/* Gelesene Meldungen brauchen Details erst, wenn eine Ansicht sie zeigt */
+const showsRead=()=>F.read!=='u'||own.some(v=>v.f.read!=='u');
+const stale=e=>{const w=idOf(e._links.resource),a=idOf(e._links.activity);return w&&(!got.has(w)||got.get(w)!==wps.get(w)?.updatedAt||a&&!acts.has(a))};
+async function details(list,paint){const ids=new Set(list.filter(stale).map(e=>idOf(e._links.resource)));let t=Date.now();
+ await loadActs(ids,n=>{busy(`Aktivitäten ${n} von ${ids.size}`);if(paint&&Date.now()-t>1500){t=Date.now();paint()}});await loadUsers(new Set(lastBy.values()))}
+const more=()=>{if(CFG&&fullAt&&rest.length&&!loading&&showsRead())guard(async()=>{const l=rest;await details(l);rest=[];const m=new Map(l.map(e=>[e.id,e]));N=N.map(n=>m.has(n.id)?{...make(n.raw),read:n.read}:n);saveCache();keep(draw)})};
 async function enrich(list,paint){const ids=new Set(list.map(e=>idOf(e._links.resource)).filter(Boolean)),us=new Set(list.map(e=>idOf(e._links.actor)));
  await Promise.all([loadWps(ids),loadUsers(us)]);paint?.();
- let t=0;await loadActs(ids,n=>{busy(`Aktivitäten ${n} von ${ids.size}`);if(paint&&Date.now()-t>1500){t=Date.now();paint()}});
- await loadUsers(new Set(lastBy.values()))}
-async function base(){const [st,pr]=await Promise.all([api('/statuses'),api('/priorities').catch(()=>null)]);
+ const now=list.filter(e=>!e.readIAN||showsRead());if(paint)rest=list.filter(e=>!now.includes(e));await details(now,paint)}
+async function base(){const [st,pr,ty]=await Promise.all([api('/statuses'),api('/priorities').catch(()=>null),api('/types').catch(()=>null)]);
+ TC.clear();for(const t of els(ty))if(/^#[0-9a-f]{3,8}$/i.test(t.color||''))TC.set(t.name,t.color);
  CLOSED.length=0;CLOSED.push(...els(st).filter(s=>s.isClosed||/erledigt|closed|geschlossen|out.of.scope/i.test(s.name)).map(s=>s.name));
  const hot=els(pr).map(p=>p.name).filter(n=>/hoch|sofort|dringend|kritisch|high|urgent|immediate/i.test(n));
  const v=views()[cur],same=v&&norm(v.f)===norm(F);BASE[4].f.inc.to=[...CLOSED];BASE[5].f.inc.prio=hot;if(same)F=copy(v.f);
  let bad='';const [sc,me]=await Promise.all([api('/users/schema').catch(e=>{if(!e.status||e.status===401)throw e;bad=e.message;return{}}),api('/users/me').catch(e=>{if(!e.status||e.status===401)throw e;return{}})]);
- const want=(CFG.field||'Abteilung').trim().toLowerCase(),cf=Object.keys(sc).filter(k=>/^customField\d+$/.test(k)&&sc[k]?.name);field=cf.find(k=>sc[k].name.trim().toLowerCase()===want)||null;
- why=`Kunde und eigenes Team lassen sich nicht unterscheiden: Das Benutzerfeld „${CFG.field||'Abteilung'}“ ist für dich nicht sichtbar. `+(bad?'Die Feldliste konnte nicht geladen werden. '+bad:`Sichtbare Benutzerfelder: ${cf.map(k=>sc[k].name).join(', ')||'keine'}. Dein Konto ist dort ${me.admin===true?'Administrator':'kein Administrator'}.`)}
-async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?why:users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Abteilung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':cut?`Geladen sind die ${(3000).toLocaleString('de-DE')} neuesten von ${cut.toLocaleString('de-DE')} ungelesenen Meldungen. Ältere fehlen in Liste und Zählern.`:'')}
+ const own1=CFG.field?.trim(),want=!own1||STD.includes(own1)?STD:[own1],cf=Object.keys(sc).filter(k=>/^customField\d+$/.test(k)&&sc[k]?.name);field=want.map(w=>cf.find(k=>sc[k].name.trim().toLowerCase()===w.toLowerCase())).find(Boolean)||null;if(field)DIM.dept=sc[field].name.trim();
+ why=`Kunde und eigenes Team lassen sich nicht unterscheiden: Das Benutzerfeld „${want[0]}“ ist für dich nicht sichtbar. `+(bad?'Die Feldliste konnte nicht geladen werden. '+bad:`Sichtbare Benutzerfelder: ${cf.map(k=>sc[k].name).join(', ')||'keine'}. Dein Konto ist dort ${me.admin===true?'Administrator':'kein Administrator'}.`)}
+async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?why:users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Zuordnung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':cut?`Geladen sind die ${(3000).toLocaleString('de-DE')} neuesten von ${cut.toLocaleString('de-DE')} ungelesenen Meldungen. Ältere fehlen in Liste und Zählern.`:'')}
  catch(e){console.error(e);msg(e instanceof ApiError?e.message:'Unerwarteter Fehler: '+e.message)}finally{loading=false;$('ref').disabled=false;busy(fullAt?'Stand '+time(Date.now()):'')}}
-const full=()=>guard(async()=>{busy('Meldungen werden geladen …');if(!fullAt)await base();
+const full=()=>guard(async()=>{busy('Meldungen werden geladen …');if(!fullAt){loadCache();await base()}
  const [a,b]=await Promise.all([notes([{readIAN:{operator:'=',values:['f']}}],3000),notes([{readIAN:{operator:'=',values:['t']}}],400)]);
  cut=a.total>a.length?a.total:0;const list=[...new Map([...a,...b].map(e=>[e.id,e])).values()],paint=()=>{N=list.map(make).sort((x,y)=>y.at-x.at);keep(draw)};pending=[];news();
- await enrich(list,paint);paint();fullAt=Date.now()});
+ await enrich(list,paint);paint();fullAt=Date.now();saveCache()}).then(more);
 const news=()=>{$('new').hidden=!pending.length;$('new').textContent=pending.length===1?'1 neue Meldung anzeigen':pending.length+' neue Meldungen anzeigen'};
 async function poll(){if(!fullAt||loading||document.hidden)return;if(Date.now()-fullAt>18e5)return full();
  let gap=false;await guard(async()=>{const e=els(await api(`/notifications?pageSize=50&sortBy=${encodeURIComponent('[["id","desc"]]')}`)),have=new Map([...N,...pending].map(n=>[n.id,n]));
  let ch=false;for(const x of e){const n=have.get(x.id);if(n&&!marking&&n.read!==x.readIAN){n.read=x.readIAN;ch=true}}
  const nu=e.filter(x=>!have.has(x.id)&&x.id>Math.min(...have.keys()));if(nu.length===50){gap=true;return}
- if(nu.length){await enrich(nu);pending=[...nu.map(make),...pending];news()}if(ch)keep(draw)});if(gap)full()}
+ if(nu.length){await enrich(nu);pending=[...nu.map(make),...pending];news();saveCache()}if(ch)keep(draw)});if(gap)full()}
 let marking=0;
 async function pushRead(ns,v){marking++;try{const ids=ns.map(n=>String(n.id));while(ids.length)await api(`/notifications/${v?'read':'unread'}_ian?${flt([{id:{operator:'=',values:ids.splice(0,100)}}])}`,{method:'POST',body:'{}'});return true}finally{marking--}}
 function syncRead(groups){const jobs=[true,false].map(v=>[groups.filter(g=>g[1]===v).map(g=>g[0]),v]).filter(j=>j[0].length);
@@ -266,7 +294,7 @@ async function start(){const q=new URLSearchParams(location.search);
  if(!CFG)return;if(!raw.get(TOK)){msg('Nicht angemeldet. Bitte über „Verbindung“ anmelden.');return}
  await full();setInterval(poll,6e4);document.addEventListener('visibilitychange',poll)}
 $('origin').textContent=location.origin;$('redir').textContent=HERE;
-const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('ofld').value=c?.field||'Abteilung';$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
+const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('ofld').value=!c?.field||STD.includes(c.field)?STD[0]:c.field;$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
 const swap=async url=>{busy('Wechsel …');await queue;raw.set('act',url);location.replace(HERE)};
 $('conn').textContent=CFG?'Verbindung':'Verbinden';$('conn').onclick=()=>dialog(CFG);$('inst').hidden=!CFG;
 if(CFG)$('inst').innerHTML=INST.map(i=>`<option value="${esc(i.url)}">${esc(i.name)}</option>`).join('')+'<option value="+">Instanz hinzufügen …</option>';
@@ -277,8 +305,8 @@ $('cf').onsubmit=async e=>{e.preventDefault();let u;try{u=new URL($('ourl').valu
  if(u?.protocol!=='https:'||!id){$('cerr').textContent='Bitte eine Adresse mit https:// und die Client-ID eingeben.';return}
  if(location.protocol!=='https:'){$('cerr').textContent='Verbinden geht nur, wenn die App über https:// geöffnet ist, z. B. bei GitHub Pages.';return}
  await queue;await connect($('oname').value.trim(),u.origin+u.pathname.replace(/\/+$/,''),id)};
-$('off').onclick=async()=>{await queue;const t=raw.get(TOK);if(t)try{await fetch(CFG.url+'/oauth/revoke',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,token:t.r||t.a})})}catch{}raw.set(TOK,null);const l=INST.filter(i=>i!==CFG);raw.set('list',l.length?l:null);raw.set('act',l[0]?.url);location.replace(HERE)};
+$('off').onclick=async()=>{await queue;clearCache();const t=raw.get(TOK);if(t)try{await fetch(CFG.url+'/oauth/revoke',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,token:t.r||t.a})})}catch{}raw.set(TOK,null);const l=INST.filter(i=>i!==CFG);raw.set('list',l.length?l:null);raw.set('act',l[0]?.url);location.replace(HERE)};
 
-addEventListener('claude:export',e=>e.detail.setRows('#list',N.map(n=>({Betreff:n.subject,Projekt:n.project,Grund:label('reason',n.reason),Meldung:n.text,Von:n.actor,Seite:n.side,Abteilung:n.dept,Status:n.status,Priorität:n.prio,Zeit:new Date(n.at).toLocaleString('de-DE'),Gelesen:n.read?'ja':'nein'}))));
-$('demo').hidden=!!CFG;$('ref').hidden=!CFG;draw();show();start();
+addEventListener('claude:export',e=>e.detail.setRows('#list',N.map(n=>({Betreff:n.subject,Projekt:n.project,Grund:label('reason',n.reason),Meldung:n.text,Von:n.actor,Seite:n.side,Zuordnung:n.dept,Status:n.status,Priorität:n.prio,Zeit:new Date(n.at).toLocaleString('de-DE'),Gelesen:n.read?'ja':'nein'}))));
+$('demo').hidden=!!CFG;$('ref').hidden=!CFG;fold(!!raw.get('fold'));draw();show();start();
 }</script></body></html>
