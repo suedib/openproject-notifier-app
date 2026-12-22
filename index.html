@@ -62,13 +62,13 @@ summary span{color:var(--mut);font-weight:400;font-size:14px}
 @media(max-width:760px){main{display:block}#open{display:block}aside{display:none}
 aside.on{display:block;position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:14px 16px 0}
 aside.on #done{display:block;position:sticky;bottom:0;width:100%;margin-top:12px;border-radius:8px 8px 0 0;min-height:52px}}
-.hb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}.hb button{background:none;border-color:#ffffff66;color:#fff;min-height:40px}
+.hb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}.hb select{background:var(--head);border-color:#ffffff66;color:#fff;min-height:40px;max-width:100%;font-weight:600}.hb [hidden]{display:none}.hb button{background:none;border-color:#ffffff66;color:#fff;min-height:40px}
 #msg{background:var(--soft);border:1px solid var(--bad);border-radius:8px;padding:10px 14px;margin:0 0 12px}#msg[hidden],#new[hidden]{display:none}#new{width:100%;margin-bottom:12px}
 a.b{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;font-size:14px;text-decoration:none}
 dialog{width:min(520px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px}dialog::backdrop{background:#0008}
 dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0;font-size:14px}dialog input{width:100%;margin-top:4px}dialog code{display:block;background:var(--soft);padding:8px 10px;border-radius:6px;overflow-wrap:anywhere;user-select:all;margin:2px 0 8px}dialog .bar{margin:14px 0 0}#cerr{color:var(--bad)}
 </style></head><body>
-<header><h1>Benachrichtigungszentrale</h1><p id="stat"></p><div class="hb"><button id="conn">Verbindung</button><button id="ref" hidden>Aktualisieren</button><span id="busy" role="status"></span></div><nav id="views" aria-label="Ansichten"></nav></header>
+<header><h1>Benachrichtigungszentrale</h1><p id="stat"></p><div class="hb"><select id="inst" aria-label="Instanz" hidden></select><button id="conn">Verbinden</button><button id="ref" hidden>Aktualisieren</button><span id="busy" role="status"></span></div><nav id="views" aria-label="Ansichten"></nav></header>
 <main>
 <aside id="panel" aria-label="Filter">
 <div class="top"><h3>Filter</h3><button id="reset">Zurücksetzen</button></div>
@@ -96,12 +96,17 @@ dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Verbindung zu OpenProject</h2>
 <p class="hint">Diese Werte zuerst in der OpenProject-Administration eintragen:</p>
 <span class="hint">CORS, erlaubter Ursprung</span><code id="origin"></code><span class="hint">OAuth-Anwendung, Weiterleitungs-URL</span><code id="redir"></code>
-<form id="cf"><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><p id="cerr" role="alert"></p>
-<div class="bar"><button class="pri">Anmelden</button><button type="button" id="close">Schließen</button><button type="button" id="off">Trennen</button></div></form></dialog>
+<form id="cf"><label>Name (frei wählbar)<input type="text" id="oname" maxlength="40" autocomplete="off" placeholder="z. B. Große Instanz"></label><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><p id="cerr" role="alert"></p>
+<div class="bar"><button class="pri">Anmelden</button><button type="button" id="close">Schließen</button><button type="button" id="off">Instanz entfernen</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const CFG=(()=>{try{return JSON.parse(localStorage.getItem('opc.cfg'))}catch{return null}})(),PRE=CFG?'opl.':'opn.';
+const raw={get:k=>{try{return JSON.parse(localStorage.getItem('opc.'+k))}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('opc.'+k):localStorage.setItem('opc.'+k,JSON.stringify(v))}catch{}}};
+const host=u=>u.replace(/^https:\/\//,'');
+/* Bisherige Einzelverbindung samt Ansichten übernehmen */
+{const c=raw.get('cfg');if(c&&!raw.get('list')){try{for(const k of['views','f','cur2','group']){const v=localStorage.getItem('opl.'+k);if(v!=null)localStorage.setItem(`opl.${c.url}.${k}`,v)}}catch{}
+ raw.set('tok.'+c.url,raw.get('tok'));raw.set('list',[{name:host(c.url),...c}]);raw.set('act',c.url);for(const k of['cfg','tok','pkce'])raw.set(k,null)}}
+const INST=raw.get('list')||[],CFG=INST.find(i=>i.url===raw.get('act'))||INST[0]||null,TOK='tok.'+CFG?.url,PRE=CFG?`opl.${CFG.url}.`:'opn.';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(PRE+k))??d}catch{return d}},set(k,v){try{localStorage.setItem(PRE+k,JSON.stringify(v))}catch{}}};
 const REASON={mentioned:'Erwähnt',assigned:'Zugewiesen',responsible:'Verantwortlich',watched:'Beobachtet',commented:'Kommentiert',created:'Neu erstellt',processed:'Status geändert',prioritized:'Priorität geändert',scheduled:'Termin geändert',dateAlert:'Terminwarnung',subscribed:'Abonniert',shared:'Geteilt',reminder:'Erinnerung'};
 const DIM={side:'Aktivität von',to:'Status geändert auf',dept:'Abteilung',project:'Projekt',reason:'Grund',type:'Typ',status:'Status',prio:'Priorität',actor:'Ausgelöst von',assignee:'Zugewiesen an'};
@@ -186,18 +191,17 @@ $('save').onsubmit=e=>{e.preventDefault();const n=$('vname').value.trim();if(!n)
  const i=own.findIndex(v=>v.n===n),v={n,f:copy(F)};if(i<0)own.push(v);else own[i]=v;cur=BASE.length+(i<0?own.length-1:i);store.set('views',own);$('vname').value='';draw();if($('panel').classList.contains('on'))panel(false);show();toast(`„${n}“ gespeichert, oben als Reiter`)};
 /* ---------- Anbindung an OpenProject ---------- */
 const HERE=location.origin+location.pathname.replace(/index\.html$/,'');
-const raw={get:k=>{try{return JSON.parse(localStorage.getItem('opc.'+k))}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('opc.'+k):localStorage.setItem('opc.'+k,JSON.stringify(v))}catch{}}};
 const msg=t=>{$('msg').textContent=t||'';$('msg').hidden=!t},busy=t=>{$('busy').textContent=t||''};
 class ApiError extends Error{constructor(status,m){super(m);this.status=status}}
-const tok=j=>raw.set('tok',{a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||7200)*1e3});
+const tok=j=>raw.set(TOK,{a:j.access_token,r:j.refresh_token,x:Date.now()+(j.expires_in||7200)*1e3});
 async function token(body){let r;try{r=await fetch(CFG.url+'/oauth/token',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,...body})})}catch{throw new ApiError(0,'OpenProject antwortet nicht. Bitte Adresse und CORS-Eintrag prüfen.')}
  if(!r.ok)throw new ApiError(r.status,'Anmeldung abgelehnt. Bitte neu verbinden.');tok(await r.json())}
 let refreshing=null;
-const refresh=old=>refreshing??=(async()=>{const run=async()=>{const t=raw.get('tok');if(!t)throw new ApiError(401,'Nicht angemeldet.');if(t.a!==old)return;
- try{await token({grant_type:'refresh_token',refresh_token:t.r})}catch(e){if(e.status===400||e.status===401)raw.set('tok',null);throw e}};
- return navigator.locks?navigator.locks.request('opc-refresh',run):run()})().finally(()=>refreshing=null);
-async function api(path,opt={},again=true){let t=raw.get('tok');if(!t)throw new ApiError(401,'Nicht angemeldet. Bitte neu verbinden.');
- if(t.x<Date.now()+3e4&&again){await refresh(t.a);t=raw.get('tok')}
+const refresh=old=>refreshing??=(async()=>{const run=async()=>{const t=raw.get(TOK);if(!t)throw new ApiError(401,'Nicht angemeldet.');if(t.a!==old)return;
+ try{await token({grant_type:'refresh_token',refresh_token:t.r})}catch(e){if(e.status===400||e.status===401)raw.set(TOK,null);throw e}};
+ return navigator.locks?navigator.locks.request('opc-refresh-'+CFG.url,run):run()})().finally(()=>refreshing=null);
+async function api(path,opt={},again=true){let t=raw.get(TOK);if(!t)throw new ApiError(401,'Nicht angemeldet. Bitte neu verbinden.');
+ if(t.x<Date.now()+3e4&&again){await refresh(t.a);t=raw.get(TOK)}
  let r;try{r=await fetch(CFG.url+'/api/v3'+path,{credentials:'omit',...opt,headers:{Authorization:'Bearer '+t.a,...(opt.method?{'Content-Type':'application/json'}:{})}})}catch{throw new ApiError(0,'OpenProject antwortet nicht. Bitte Verbindung und CORS-Eintrag prüfen.')}
  if(r.status===401&&again){await refresh(t.a);return api(path,opt,false)}
  if(!r.ok)throw new ApiError(r.status,`OpenProject meldet Fehler ${r.status}.`);
@@ -205,14 +209,16 @@ async function api(path,opt={},again=true){let t=raw.get('tok');if(!t)throw new 
 const flt=o=>'filters='+encodeURIComponent(JSON.stringify(o)),idOf=l=>+(l?.href?.split('/').pop())||0,els=j=>j?._embedded?.elements||[];
 async function pool(items,fn,n=6){const q=[...items];await Promise.all(Array.from({length:n},async()=>{while(q.length)await fn(q.shift())}))}
 const plain=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.replace(/\s+/g,' ').trim();
-async function connect(url,id){
+async function connect(name,url,id){
  const b=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),rand=()=>b(crypto.getRandomValues(new Uint8Array(32)));
  const v=rand(),state=rand(),ch=b(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
- raw.set('cfg',{url,id});raw.set('tok',null);raw.set('pkce',{v,state});
+ const old=INST.find(i=>i.url===url),c={name:name||host(url),url,id};
+ if(!old&&CFG)try{const k=`opl.${url}.views`;if(localStorage.getItem(k)==null&&own.length)localStorage.setItem(k,JSON.stringify(own))}catch{}
+ raw.set('list',old?INST.map(i=>i===old?c:i):[...INST,c]);raw.set('act',url);raw.set('tok.'+url,null);raw.set('pkce',{v,state});
  location.assign(url+'/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:id,redirect_uri:HERE,scope:'api_v3',state,code_challenge:ch,code_challenge_method:'S256'}))}
-const wps=new Map,acts=new Map,lastBy=new Map,users=new Map;let field=null,loading=false,fullAt=0,pending=[];
+const wps=new Map,acts=new Map,lastBy=new Map,users=new Map;let field=null,cut=0,loading=false,fullAt=0,pending=[];
 const today=()=>{const d=new Date;return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-async function notes(filters,max){const out=[];for(let page=1;;page++){const j=await api(`/notifications?pageSize=200&offset=${page}&sortBy=${encodeURIComponent('[["id","desc"]]')}&${flt(filters)}`),e=els(j);out.push(...e);if(!e.length||out.length>=Math.min(max,j.total))return out}}
+async function notes(filters,max){const out=[];for(let page=1;;page++){const j=await api(`/notifications?pageSize=200&offset=${page}&sortBy=${encodeURIComponent('[["id","desc"]]')}&${flt(filters)}`),e=els(j);out.push(...e);if(!e.length||out.length>=Math.min(max,j.total)){out.total=j.total;return out}}}
 async function loadWps(ids){const l=[...ids],parts=[];while(l.length)parts.push(l.splice(0,100));
  await pool(parts,async p=>{const f=[{id:{operator:'=',values:p.map(String)}}];for(const w of els(await api(`/work_packages?pageSize=100&${flt(f)}`)))wps.set(w.id,w)},3)}
 function readAct(a){let to='',parts=[];for(const d of a.details||[]){const el=new DOMParser().parseFromString(d.html||'','text/html');if(el.querySelector('strong')?.textContent.trim()==='Status'&&!el.querySelector('strike'))to=[...el.querySelectorAll('i')].pop()?.textContent.trim()||'';parts.push(plain(d.html)||d.raw||'')}
@@ -234,11 +240,11 @@ async function base(){const [st,pr]=await Promise.all([api('/statuses'),api('/pr
  const hot=els(pr).map(p=>p.name).filter(n=>/hoch|sofort|dringend|kritisch|high|urgent|immediate/i.test(n));
  const v=views()[cur],same=v&&norm(v.f)===norm(F);BASE[4].f.inc.to=[...CLOSED];BASE[5].f.inc.prio=hot;if(same)F=copy(v.f);
  const sc=await api('/users/schema').catch(e=>{if(!e.status||e.status===401)throw e;return{}});field=Object.keys(sc).find(k=>/^customField\d+$/.test(k)&&/^abteilung$/i.test(sc[k]?.name?.trim()))||null}
-async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?'Das Benutzerfeld „Abteilung“ ist über die API nicht sichtbar. Kunde und eigenes Team lassen sich deshalb nicht unterscheiden.':users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Abteilung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':'')}
+async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?'Das Benutzerfeld „Abteilung“ ist über die API nicht sichtbar. Kunde und eigenes Team lassen sich deshalb nicht unterscheiden.':users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Abteilung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':cut?`Geladen sind die ${(3000).toLocaleString('de-DE')} neuesten von ${cut.toLocaleString('de-DE')} ungelesenen Meldungen. Ältere fehlen in Liste und Zählern.`:'')}
  catch(e){console.error(e);msg(e instanceof ApiError?e.message:'Unerwarteter Fehler: '+e.message)}finally{loading=false;$('ref').disabled=false;busy(fullAt?'Stand '+time(Date.now()):'')}}
 const full=()=>guard(async()=>{busy('Meldungen werden geladen …');if(!fullAt)await base();
  const [a,b]=await Promise.all([notes([{readIAN:{operator:'=',values:['f']}}],3000),notes([{readIAN:{operator:'=',values:['t']}}],400)]);
- const list=[...new Map([...a,...b].map(e=>[e.id,e])).values()],paint=()=>{N=list.map(make).sort((x,y)=>y.at-x.at);keep(draw)};pending=[];news();
+ cut=a.total>a.length?a.total:0;const list=[...new Map([...a,...b].map(e=>[e.id,e])).values()],paint=()=>{N=list.map(make).sort((x,y)=>y.at-x.at);keep(draw)};pending=[];news();
  await enrich(list,paint);paint();fullAt=Date.now()});
 const news=()=>{$('new').hidden=!pending.length;$('new').textContent=pending.length===1?'1 neue Meldung anzeigen':pending.length+' neue Meldungen anzeigen'};
 async function poll(){if(!fullAt||loading||document.hidden)return;if(Date.now()-fullAt>18e5)return full();
@@ -255,16 +261,21 @@ async function start(){const q=new URLSearchParams(location.search);
  if(q.has('code')||q.has('error')){const p=raw.get('pkce');raw.set('pkce',null);history.replaceState(null,'',HERE);
   if(q.has('error')||!CFG||!p||p.state!==q.get('state')){msg('Die Anmeldung wurde abgebrochen oder ist abgelaufen. Bitte erneut verbinden.');return}
   try{busy('Anmeldung …');await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:HERE,code_verifier:p.v})}catch(e){busy('');msg(e.message);return}}
- if(!CFG)return;if(!raw.get('tok')){msg('Nicht angemeldet. Bitte über „Verbindung“ anmelden.');return}
+ if(!CFG)return;if(!raw.get(TOK)){msg('Nicht angemeldet. Bitte über „Verbindung“ anmelden.');return}
  await full();setInterval(poll,6e4);document.addEventListener('visibilitychange',poll)}
 $('origin').textContent=location.origin;$('redir').textContent=HERE;
-$('conn').onclick=()=>{$('ourl').value=CFG?.url||'';$('ocid').value=CFG?.id||'';$('off').hidden=!CFG;$('dlg').showModal()};$('close').onclick=()=>$('dlg').close();
+const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
+const swap=async url=>{busy('Wechsel …');await queue;raw.set('act',url);location.replace(HERE)};
+$('conn').textContent=CFG?'Verbindung':'Verbinden';$('conn').onclick=()=>dialog(CFG);$('inst').hidden=!CFG;
+if(CFG)$('inst').innerHTML=INST.map(i=>`<option value="${esc(i.url)}">${esc(i.name)}</option>`).join('')+'<option value="+">Instanz hinzufügen …</option>';
+if(CFG)$('inst').value=CFG.url;$('inst').onchange=e=>{const v=e.target.value;if(v==='+'){e.target.value=CFG.url;dialog(null)}else swap(v)};
+$('close').onclick=()=>$('dlg').close();
 $('ref').onclick=full;$('new').onclick=()=>{N=[...pending,...N].sort((a,b)=>b.at-a.at);pending=[];news();draw();scrollTo(0,0)};
 $('cf').onsubmit=async e=>{e.preventDefault();let u;try{u=new URL($('ourl').value.trim())}catch{}const id=$('ocid').value.trim();
  if(u?.protocol!=='https:'||!id){$('cerr').textContent='Bitte eine Adresse mit https:// und die Client-ID eingeben.';return}
  if(location.protocol!=='https:'){$('cerr').textContent='Verbinden geht nur, wenn die App über https:// geöffnet ist, z. B. bei GitHub Pages.';return}
- await connect(u.origin+u.pathname.replace(/\/+$/,''),id)};
-$('off').onclick=async()=>{const t=raw.get('tok');if(t)try{await fetch(CFG.url+'/oauth/revoke',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,token:t.r||t.a})})}catch{}raw.set('tok',null);raw.set('cfg',null);location.replace(HERE)};
+ await queue;await connect($('oname').value.trim(),u.origin+u.pathname.replace(/\/+$/,''),id)};
+$('off').onclick=async()=>{await queue;const t=raw.get(TOK);if(t)try{await fetch(CFG.url+'/oauth/revoke',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,token:t.r||t.a})})}catch{}raw.set(TOK,null);const l=INST.filter(i=>i!==CFG);raw.set('list',l.length?l:null);raw.set('act',l[0]?.url);location.replace(HERE)};
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',N.map(n=>({Betreff:n.subject,Projekt:n.project,Grund:label('reason',n.reason),Meldung:n.text,Von:n.actor,Seite:n.side,Abteilung:n.dept,Status:n.status,Priorität:n.prio,Zeit:new Date(n.at).toLocaleString('de-DE'),Gelesen:n.read?'ja':'nein'}))));
 $('demo').hidden=!!CFG;$('ref').hidden=!CFG;draw();show();start();
