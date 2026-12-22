@@ -96,7 +96,7 @@ dialog h2{font-size:20px;margin:0 0 8px}dialog label{display:block;margin:12px 0
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Verbindung zu OpenProject</h2>
 <p class="hint">Diese Werte zuerst in der OpenProject-Administration eintragen:</p>
 <span class="hint">CORS, erlaubter Ursprung</span><code id="origin"></code><span class="hint">OAuth-Anwendung, Weiterleitungs-URL</span><code id="redir"></code>
-<form id="cf"><label>Name (frei wählbar)<input type="text" id="oname" maxlength="40" autocomplete="off" placeholder="z. B. Große Instanz"></label><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><p id="cerr" role="alert"></p>
+<form id="cf"><label>Name (frei wählbar)<input type="text" id="oname" maxlength="40" autocomplete="off" placeholder="z. B. Große Instanz"></label><label>Adresse von OpenProject<input type="text" id="ourl" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="https://openproject.example.com"></label><label>Client-ID (nicht das Client-Secret)<input type="text" id="ocid" autocapitalize="off" autocomplete="off"></label><label>Benutzerfeld, das nur bei eigenen Mitarbeitern gefüllt ist<input type="text" id="ofld" maxlength="100" autocomplete="off" placeholder="Abteilung"></label><p id="cerr" role="alert"></p>
 <div class="bar"><button class="pri">Anmelden</button><button type="button" id="close">Schließen</button><button type="button" id="off">Instanz entfernen</button></div></form></dialog>
 <div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
 <script>{
@@ -212,11 +212,11 @@ const plain=h=>new DOMParser().parseFromString(h||'','text/html').body.textConte
 async function connect(name,url,id){
  const b=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),rand=()=>b(crypto.getRandomValues(new Uint8Array(32)));
  const v=rand(),state=rand(),ch=b(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))));
- const old=INST.find(i=>i.url===url),c={name:name||host(url),url,id};
+ const old=INST.find(i=>i.url===url),c={name:name||host(url),url,id,field:$('ofld').value.trim()||'Abteilung'};
  if(!old&&CFG)try{const k=`opl.${url}.views`;if(localStorage.getItem(k)==null&&own.length)localStorage.setItem(k,JSON.stringify(own))}catch{}
  raw.set('list',old?INST.map(i=>i===old?c:i):[...INST,c]);raw.set('act',url);raw.set('tok.'+url,null);raw.set('pkce',{v,state});
  location.assign(url+'/oauth/authorize?'+new URLSearchParams({response_type:'code',client_id:id,redirect_uri:HERE,scope:'api_v3',state,code_challenge:ch,code_challenge_method:'S256'}))}
-const wps=new Map,acts=new Map,lastBy=new Map,users=new Map;let field=null,cut=0,loading=false,fullAt=0,pending=[];
+const wps=new Map,acts=new Map,lastBy=new Map,users=new Map;let field=null,why='',cut=0,loading=false,fullAt=0,pending=[];
 const today=()=>{const d=new Date;return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 async function notes(filters,max){const out=[];for(let page=1;;page++){const j=await api(`/notifications?pageSize=200&offset=${page}&sortBy=${encodeURIComponent('[["id","desc"]]')}&${flt(filters)}`),e=els(j);out.push(...e);if(!e.length||out.length>=Math.min(max,j.total)){out.total=j.total;return out}}}
 async function loadWps(ids){const l=[...ids],parts=[];while(l.length)parts.push(l.splice(0,100));
@@ -239,8 +239,10 @@ async function base(){const [st,pr]=await Promise.all([api('/statuses'),api('/pr
  CLOSED.length=0;CLOSED.push(...els(st).filter(s=>s.isClosed||/erledigt|closed|geschlossen|out.of.scope/i.test(s.name)).map(s=>s.name));
  const hot=els(pr).map(p=>p.name).filter(n=>/hoch|sofort|dringend|kritisch|high|urgent|immediate/i.test(n));
  const v=views()[cur],same=v&&norm(v.f)===norm(F);BASE[4].f.inc.to=[...CLOSED];BASE[5].f.inc.prio=hot;if(same)F=copy(v.f);
- const sc=await api('/users/schema').catch(e=>{if(!e.status||e.status===401)throw e;return{}});field=Object.keys(sc).find(k=>/^customField\d+$/.test(k)&&/^abteilung$/i.test(sc[k]?.name?.trim()))||null}
-async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?'Das Benutzerfeld „Abteilung“ ist über die API nicht sichtbar. Kunde und eigenes Team lassen sich deshalb nicht unterscheiden.':users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Abteilung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':cut?`Geladen sind die ${(3000).toLocaleString('de-DE')} neuesten von ${cut.toLocaleString('de-DE')} ungelesenen Meldungen. Ältere fehlen in Liste und Zählern.`:'')}
+ let bad='';const [sc,me]=await Promise.all([api('/users/schema').catch(e=>{if(!e.status||e.status===401)throw e;bad=e.message;return{}}),api('/users/me').catch(e=>{if(!e.status||e.status===401)throw e;return{}})]);
+ const want=(CFG.field||'Abteilung').trim().toLowerCase(),cf=Object.keys(sc).filter(k=>/^customField\d+$/.test(k)&&sc[k]?.name);field=cf.find(k=>sc[k].name.trim().toLowerCase()===want)||null;
+ why=`Kunde und eigenes Team lassen sich nicht unterscheiden: Das Benutzerfeld „${CFG.field||'Abteilung'}“ ist für dich nicht sichtbar. `+(bad?'Die Feldliste konnte nicht geladen werden. '+bad:`Sichtbare Benutzerfelder: ${cf.map(k=>sc[k].name).join(', ')||'keine'}. Dein Konto ist dort ${me.admin===true?'Administrator':'kein Administrator'}.`)}
+async function guard(fn){if(loading)return;loading=true;$('ref').disabled=true;try{await fn();msg(!field?why:users.size&&![...users.values()].some(u=>u?.dept)?'Bei keiner geladenen Person ist eine Abteilung sichtbar. Bitte die Sichtbarkeit des Feldes prüfen.':cut?`Geladen sind die ${(3000).toLocaleString('de-DE')} neuesten von ${cut.toLocaleString('de-DE')} ungelesenen Meldungen. Ältere fehlen in Liste und Zählern.`:'')}
  catch(e){console.error(e);msg(e instanceof ApiError?e.message:'Unerwarteter Fehler: '+e.message)}finally{loading=false;$('ref').disabled=false;busy(fullAt?'Stand '+time(Date.now()):'')}}
 const full=()=>guard(async()=>{busy('Meldungen werden geladen …');if(!fullAt)await base();
  const [a,b]=await Promise.all([notes([{readIAN:{operator:'=',values:['f']}}],3000),notes([{readIAN:{operator:'=',values:['t']}}],400)]);
@@ -264,7 +266,7 @@ async function start(){const q=new URLSearchParams(location.search);
  if(!CFG)return;if(!raw.get(TOK)){msg('Nicht angemeldet. Bitte über „Verbindung“ anmelden.');return}
  await full();setInterval(poll,6e4);document.addEventListener('visibilitychange',poll)}
 $('origin').textContent=location.origin;$('redir').textContent=HERE;
-const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
+const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('ofld').value=c?.field||'Abteilung';$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
 const swap=async url=>{busy('Wechsel …');await queue;raw.set('act',url);location.replace(HERE)};
 $('conn').textContent=CFG?'Verbindung':'Verbinden';$('conn').onclick=()=>dialog(CFG);$('inst').hidden=!CFG;
 if(CFG)$('inst').innerHTML=INST.map(i=>`<option value="${esc(i.url)}">${esc(i.name)}</option>`).join('')+'<option value="+">Instanz hinzufügen …</option>';
