@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Benachrichtigungszentrale</title>
+<meta name="claude:search" content="Prototyp einer Benachrichtigungszentrale für OpenProject mit Beispieldaten. Man filtert Meldungen nach Kunde oder eigenem Team, Abteilung, Statuswechsel, Projekt, Grund, Typ, Priorität und Person, blendet Werte gezielt aus und speichert Ansichten. Dunkelgrüne Kopfzeile, Liste mit Filterspalte. Auch: Inbox, Posteingang, Notification Center.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1715);--ink:light-dark(#10211e,#e8f1ee);--mut:light-dark(#53655f,#9db1ab);--line:light-dark(#d9e2df,#263a35);--soft:light-dark(#eff5f2,#13241f);--head:#00463c;--lime:#e6f5c8;--on:light-dark(#00594c,#bfe58a);--onink:light-dark(#fff,#10211e);--bad:light-dark(#b8321c,#ff8a75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+.pri{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:600}
+header{background:var(--head);color:#fff;padding:18px max(16px,calc(50vw - 604px)) 0}
+h1{font-size:clamp(25px,4vw,34px);line-height:1.1;margin:0;letter-spacing:-.02em}
+header p{margin:4px 0 14px;color:var(--lime);font-size:15px}
+#views{display:flex;gap:4px;overflow-x:auto}
+#views button{flex:none;border:0;background:none;color:#fff;border-radius:8px 8px 0 0}
+#views button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600}
+#views b{font-weight:600;opacity:.75;margin-left:6px;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:28px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input[type=search],input[type=text],select{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px}
+#q{flex:1 1 220px}
+#open{display:none}
+#act{display:flex;flex-wrap:wrap;gap:6px}
+#act:not(:empty){margin-bottom:12px}
+#act button{min-height:36px;font-size:14px;padding:0 10px;background:var(--soft)}
+#act .no{color:var(--bad);text-decoration:line-through}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px}
+h2{font-size:15px;margin:22px 0 2px;display:flex;justify-content:space-between;gap:10px}
+h2 span{color:var(--mut);font-weight:400}
+.n{display:grid;grid-template-columns:14px minmax(0,1fr) auto;column-gap:8px;align-items:start;border-bottom:1px solid var(--line);padding:4px 0}
+.n>i{width:10px;height:10px;border-radius:50%;background:#ff6f59;margin-top:16px}
+.n.r>i{background:none}.n.r .t{font-weight:400}
+.n .o{display:block;width:100%;border:0;background:none;text-align:left;padding:8px 0}
+.t{display:block;font-weight:650;overflow-wrap:anywhere}
+.m{display:block;color:var(--mut);font-size:14px}
+.m em{font-style:normal;color:var(--bad);font-weight:600}
+.d{grid-column:2/-1;background:var(--soft);border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:15px}
+.d dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;margin:0 0 10px}.d dt{color:var(--mut)}.d dd{margin:0}
+.d p{margin:0 0 10px}.d div{display:flex;flex-wrap:wrap;gap:8px}.d button{min-height:40px;font-size:14px}
+aside h3{font-size:18px;margin:0}
+aside>.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+aside label.f{display:block;font-size:14px;color:var(--mut);margin-bottom:10px}aside label.f select{display:block;width:100%;color:var(--ink);margin-top:3px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:20px;height:20px;accent-color:var(--on)}
+details{border-top:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600}
+summary span{color:var(--mut);font-weight:400;font-size:14px}
+.v{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;font-size:15px;margin-bottom:4px}
+.v s{text-decoration:none;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums;padding-right:4px}
+.v button{padding:0;font-size:20px;line-height:1}
+.v [data-k=inc][aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+.v [data-k=exc][aria-pressed=true]{background:var(--bad);color:var(--onink);border-color:var(--bad)}
+.hint,.note{color:var(--mut);font-size:14px}.save{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:8px}.save input{flex:1 1 140px}
+#done{display:none}.empty{padding:40px 0;text-align:center;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);z-index:9}
+#toast[hidden]{display:none}#toast button{background:none;border-color:currentColor;color:inherit}
+@media(max-width:760px){main{display:block}#open{display:block}aside{display:none}
+aside.on{display:block;position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:14px 16px 0}
+aside.on #done{display:block;position:sticky;bottom:0;width:100%;margin-top:12px;border-radius:8px 8px 0 0;min-height:52px}}
+</style></head><body>
+<header><h1>Benachrichtigungszentrale</h1><p id="stat"></p><nav id="views" aria-label="Ansichten"></nav></header>
+<main>
+<aside id="panel" aria-label="Filter">
+<div class="top"><h3>Filter</h3><button id="reset">Zurücksetzen</button></div>
+<label class="f">Gespeicherte Ansicht<select id="vsel"></select></label>
+<label class="f">Status der Meldung<select id="read"><option value="u">Nur ungelesene</option><option value="a">Alle</option><option value="r">Nur gelesene</option></select></label>
+<label class="f">Zeitraum<select id="days"><option value="0">Gesamter Zeitraum</option><option value="1">Letzte 24 Stunden</option><option value="3">Letzte 3 Tage</option><option value="7">Letzte 7 Tage</option><option value="14">Letzte 14 Tage</option></select></label>
+<label class="ck"><input type="checkbox" id="over"> Nur überfällige Arbeitspakete</label>
+<label class="ck"><input type="checkbox" id="wait"> Wartet auf uns (Kunde war zuletzt aktiv)</label>
+<p class="hint">+ zeigt nur diese Werte, − blendet sie aus.</p>
+<div id="fac"></div>
+<p class="hint">Wer in OpenProject eine Abteilung hat, zählt zu uns, alle anderen als Kunde.</p>
+<form class="save" id="save"><input type="text" id="vname" maxlength="30" placeholder="Name der Ansicht" aria-label="Name der Ansicht"><button class="pri">Ansicht speichern</button></form>
+<button id="delv" hidden>Diese Ansicht löschen</button>
+<button id="done" class="pri"></button>
+</aside>
+<section>
+<div class="bar"><input type="search" id="q" placeholder="Suchen, z. B. Rechnung -Test" aria-label="Suchen, mit Minus ausschließen"><button id="open"></button>
+<select id="group" aria-label="Gruppieren"><option value="day">Nach Tag</option><option value="project">Nach Projekt</option><option value="wp">Nach Arbeitspaket</option><option value="actor">Nach Person</option><option value="reason">Nach Grund</option><option value="side">Nach Kunde/uns</option><option value="dept">Nach Abteilung</option></select></div>
+<div id="act"></div>
+<div class="sum"><strong id="cnt" aria-live="polite"></strong><button id="all">Alle angezeigten als gelesen</button></div>
+<div id="list"></div>
+<p class="note">Prototyp mit erfundenen Beispieldaten, noch ohne Verbindung zu OpenProject.</p>
+</section></main>
+<div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('opn.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('opn.'+k,JSON.stringify(v))}catch{}}};
+const REASON={mentioned:'Erwähnt',assigned:'Zugewiesen',responsible:'Verantwortlich',watched:'Beobachtet',commented:'Kommentiert',created:'Neu erstellt',processed:'Status geändert',prioritized:'Priorität geändert',scheduled:'Termin geändert',dateAlert:'Terminwarnung'};
+const DIM={side:'Aktivität von',to:'Status geändert auf',dept:'Abteilung',project:'Projekt',reason:'Grund',type:'Typ',status:'Status',prio:'Priorität',actor:'Ausgelöst von',assignee:'Zugewiesen an'};
+/* Beispieldaten: 120 Arbeitspakete, 300 Meldungen pro Tag über 7 Tage */
+const CLOSED=['Erledigt','Closed','Out of scope'],STATUS=['Neu','In Bearbeitung','Wartet auf Kunde','Im Test',...CLOSED];
+const PROJ={'ERP-Einführung Nordwerk':['Sandra Pohl','Karim Aziz'],'Rollout Halden Technik':['Birgit Lorenz'],'Portal Weber Logistik':['Oliver Frank','Mina Sato'],'Migration Alsterbau':['Petra Winkler'],'Support Rheinform':['Georg Ulrich','Sandra Pohl']};
+const TOPIC=`Schnittstelle Finanzbuchhaltung testen|Artikelstamm bereinigen|Rechnungslauf bricht bei Teillieferung ab|Lagerplätze übernehmen|Etikettendruck einrichten|Benutzerrechte prüfen|Auswertung Deckungsbeitrag|Mahnlauf konfigurieren|Bestellvorschlag liefert falsche Mengen|Schulung Einkauf vorbereiten|Formular Lieferschein anpassen|Testsystem aktualisieren|EDI-Anbindung Lieferant|Altdaten Kunden importieren|Fertigungsauftrag lässt sich nicht schließen|Freigabeprozess Investitionen|Zeiterfassung anbinden|Preisliste neues Jahr einspielen|Dokumentenablage verknüpfen|Inventur vorbereiten|Seriennummern nachverfolgen|Abnahmeprotokoll abstimmen|Export für Steuerberater|Meldung bei Mindestbestand`.split('|');
+const DEPT={'Jana Vogt':'Beratung','Murat Demir':'Technik','Lena Brandt':'Beratung','Tom Seidel':'Entwicklung','Ines Koch':'Support'},US=Object.keys(DEPT),RK=Object.keys(REASON),now=Date.now();
+const SAY=['Kannst du bitte bis morgen kurz draufschauen?','Der Test ist durch, Ergebnis hängt am Paket.','Wir warten noch auf Rückmeldung vom Lieferanten.','Ich habe das mit dem Fachbereich geklärt.','Das betrifft auch das Nachbarprojekt, bitte prüfen.'];
+let seed=7;const rnd=n=>(seed=(seed*16807)%2147483647)%n;
+const pick=a=>a[rnd(a.length)];
+const WP=Object.keys(PROJ).flatMap(project=>TOPIC.map(subject=>({project,subject}))).map((w,i)=>({...w,id:1204+i*7,type:/bricht|falsche|nicht/.test(w.subject)?'Fehler':pick(['Aufgabe','Aufgabe','Feature']),status:pick(STATUS),prio:pick(['Niedrig','Normal','Normal','Normal','Hoch','Hoch','Sofort']),assignee:pick(US),due:rnd(40)-8}));
+const readMap=store.get('read2',{});
+const dt=x=>new Date(now+x*864e5).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+const seen=new Set,closed=w=>CLOSED.includes(w.status);
+const N=Array.from({length:2100},(_,i)=>{const w=pick(WP);let reason=pick([...RK,'commented','commented','processed','processed']);if(reason==='dateAlert'&&(w.due>3||closed(w)))reason='commented';
+ const actor=reason==='dateAlert'?'System':['commented','mentioned','watched','created'].includes(reason)&&rnd(5)>1?pick(PROJ[w.project]):pick(US),say=pick(SAY),id=90000-i;
+ let to='';if(reason==='processed'){to=seen.has(w.id)?pick(STATUS.slice(1)):w.status;seen.add(w.id)}
+ const text={mentioned:'@Du: '+say,commented:say,watched:say,assigned:'Dir zugewiesen.',responsible:'Du bist jetzt verantwortlich.',created:'Das Arbeitspaket wurde angelegt.',processed:'Neuer Status: '+to,prioritized:'Neue Priorität: '+w.prio,scheduled:'Neuer Termin: '+dt(w.due),dateAlert:w.due<0?`Seit ${-w.due} Tag${w.due<-1?'en':''} überfällig`:w.due?`Fällig in ${w.due} Tag${w.due>1?'en':''}`:'Heute fällig'}[reason];
+ return{...w,assignee:reason==='assigned'?'Ich':w.assignee,wp:w.id,id,reason,actor,to,text,at:now-(i*4.8+rnd(4))*6e4,over:w.due<0&&!closed(w),read:readMap[id]??(i>450&&rnd(6)>0)}});
+/* Benutzerdefiniertes Feld "Abteilung" ist nur bei eigenen Mitarbeitern gefüllt */
+{const last={};for(const n of N){n.side=n.actor==='System'?'System':DEPT[n.actor]?'Uns':'Kunde';n.dept=DEPT[n.actor]||'';if(n.side!=='System')last[n.wp]??=n.side}
+ for(const n of N)n.wait=last[n.wp]==='Kunde'&&!CLOSED.includes(n.status)}
+const copy=o=>JSON.parse(JSON.stringify(o));
+const blank=o=>({q:'',days:0,read:'u',over:false,wait:false,inc:{},exc:{},...o});
+const BASE=[{n:'Alle ungelesenen',f:blank()},{n:'Vom Kunden',f:blank({inc:{side:['Kunde']}})},{n:'Von uns',f:blank({inc:{side:['Uns']}})},{n:'Wartet auf uns',f:blank({wait:true})},{n:'Abgeschlossen',f:blank({inc:{to:[...CLOSED]}})},{n:'Brennt',f:blank({over:true,inc:{prio:['Hoch','Sofort']}})},{n:'An mich',f:blank({inc:{reason:['mentioned','assigned','responsible']}})}];
+let own=store.get('views',[]),cur=store.get('cur2',0),F=blank(copy(store.get('f',BASE[0].f))),group=store.get('group','day'),lim=50,openId=null,undo=null,timer;
+const openF=new Set(['side','to','project']),views=()=>[...BASE,...own];
+const norm=f=>JSON.stringify([f.q,f.days,f.read,f.over,!!f.wait,...['inc','exc'].map(k=>Object.keys(DIM).map(d=>[...(f[k][d]||[])].sort()))]);
+const label=(d,v)=>d==='reason'?REASON[v]:v;
+function hit(n,f,skip){
+ if(f.read==='u'&&n.read||f.read==='r'&&!n.read||f.over&&!n.over||f.wait&&!n.wait||f.days&&n.at<Date.now()-f.days*864e5)return false;
+ for(const d in DIM){if(d===skip)continue;if(f.inc[d]?.length&&!f.inc[d].includes(n[d])||f.exc[d]?.includes(n[d]))return false}
+ const hay=[n.subject,n.text,n.project,n.actor,n.assignee,'#'+n.wp].join(' ').toLowerCase();
+ return f.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>w.length>1&&w[0]==='-'?!hay.includes(w.slice(1)):w==='-'||hay.includes(w))}
+function toggle(k,d,v){const o=k==='inc'?'exc':'inc',a=F[k][d]||[];F[o][d]=(F[o][d]||[]).filter(x=>x!==v);F[k][d]=a.includes(v)?a.filter(x=>x!==v):[...a,v];lim=50;draw()}
+const day=t=>{const a=new Date(t),b=new Date(),k=Math.round((new Date(b).setHours(0,0,0,0)-new Date(a).setHours(0,0,0,0))/864e5);return k===0?'Heute':k===1?'Gestern':a.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})};
+const time=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const key=n=>group==='day'?day(n.at):group==='wp'?`#${n.wp} ${n.subject}`:label(group,n[group])||'Ohne Abteilung';
+function setRead(ns,v,msg){undo=ns.map(n=>[n,n.read]);ns.forEach(n=>{n.read=readMap[n.id]=v});store.set('read2',readMap);toast(msg,true);draw()}
+function toast(m,u){const t=$('toast');t.hidden=false;t.firstChild.textContent=m;t.lastChild.hidden=!u;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,6000)}
+const row=n=>`<article class="n ${n.read?'r':''}"><i></i><button class="o" data-o="${n.id}" aria-expanded="${openId===n.id}"><span class="t">${esc(n.subject)}</span><span class="m">${esc(REASON[n.reason])} · ${esc(n.text)}</span><span class="m">${esc(n.project)} · ${esc(n.actor)}${n.side==='Kunde'?' (Kunde)':n.dept?` (${esc(n.dept)})`:''} · ${group==='day'?'':day(n.at)+', '}${time(n.at)}${n.over?' · <em>überfällig</em>':''}</span></button><button data-r="${n.id}" aria-label="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}" title="${n.read?'Als ungelesen markieren':'Als gelesen markieren'}">${n.read?'↺':'✓'}</button>${openId===n.id?`<div class="d"><dl><dt>Paket</dt><dd>#${n.wp}, ${esc(n.type)}</dd><dt>Status</dt><dd>${esc(n.status)}</dd><dt>Priorität</dt><dd>${esc(n.prio)}</dd><dt>Zugewiesen an</dt><dd>${esc(n.assignee)}</dd><dt>Termin</dt><dd>${dt(n.due)}</dd></dl><div><button data-only="${n.wp}">Alles zu diesem Paket</button><button data-x="project" data-v="${esc(n.project)}">Projekt ausblenden</button><button data-x="reason" data-v="${n.reason}">„${REASON[n.reason]}“ ausblenden</button></div></div>`:''}</article>`;
+function draw(){
+ store.set('f',F);store.set('cur2',cur);store.set('group',group);
+ const vs=views();if(!vs[cur])cur=0;const L=N.filter(n=>hit(n,F)),un=N.filter(n=>!n.read);
+ $('stat').textContent=`${un.length} ungelesen aus ${new Set(un.map(n=>n.project)).size} Projekten`;
+ const on=norm(vs[cur].f)===norm(F),ord=[0,...own.map((_,i)=>i+BASE.length),...BASE.keys()].filter((x,i,a)=>a.indexOf(x)===i);
+ $('vsel').innerHTML=(on?'':'<option value="">Eigene Auswahl (nicht gespeichert)</option>')+ord.map(i=>`<option value="${i}" ${on&&i===cur?'selected':''}>${esc(vs[i].n)}</option>`).join('');
+ $('views').innerHTML=ord.map(i=>[vs[i],i]).map(([v,i])=>`<button data-i="${i}" aria-pressed="${i===cur&&on}">${esc(v.n)}<b>${N.filter(n=>hit(n,v.f)).length}</b></button>`).join('');
+ for(const k of['read','days'])$(k).value=F[k];$('over').checked=F.over;$('wait').checked=!!F.wait;$('group').value=group;if($('q').value!==F.q)$('q').value=F.q;
+ $('fac').innerHTML=Object.keys(DIM).map(d=>{const p=N.filter(n=>hit(n,F,d)),c={};for(const n of N)if(n[d])c[n[d]]??=0;for(const n of p)if(n[d])c[n[d]]++;const k=(F.inc[d]?.length||0)+(F.exc[d]?.length||0);
+ return`<details data-d="${d}" ${openF.has(d)?'open':''}><summary>${DIM[d]}<span>${k?k+' aktiv':''}</span></summary>${Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([v,x])=>`<div class="v"><span>${esc(label(d,v))}</span><s>${x}</s>${['inc','exc'].map(z=>`<button data-k="${z}" data-d="${d}" data-v="${esc(v)}" aria-pressed="${!!F[z][d]?.includes(v)}" aria-label="${esc(label(d,v))} ${z==='inc'?'anzeigen':'ausblenden'}">${z==='inc'?'+':'−'}</button>`).join('')}</div>`).join('')}</details>`}).join('');
+ const A=['inc','exc'].flatMap(k=>Object.keys(DIM).flatMap(d=>(F[k][d]||[]).map(v=>`<button class="${k==='exc'?'no':''}" data-k="${k}" data-d="${d}" data-v="${esc(v)}" aria-label="Filter ${esc(label(d,v))} entfernen">${esc(label(d,v))} ×</button>`)));
+ $('act').innerHTML=A.join('');const extra=A.length+(F.over?1:0)+(F.wait?1:0)+(F.days?1:0);$('open').textContent='Filter'+(extra?` (${extra})`:'');
+ $('cnt').textContent=L.length===1?'1 Meldung':L.length+' Meldungen';$('done').textContent=`${$('cnt').textContent} anzeigen`;
+ $('all').disabled=!L.some(n=>!n.read);$('delv').hidden=cur<BASE.length;
+ const all=new Map;for(const n of L){const k=key(n);all.has(k)?all.get(k).push(n):all.set(k,[n])}
+ let left=lim,h='';for(const[k,ns]of all){if(left<=0)break;h+=`<h2>${esc(k)}<span>${ns.length}</span></h2>`+ns.slice(0,left).map(row).join('');left-=ns.length}
+ $('list').innerHTML=L.length?h+(L.length>lim?'<p><button id="more">Weitere anzeigen</button></p>':''):'<p class="empty">Keine Meldung passt zu diesen Filtern.</p>'}
+/* Nach dem Neuzeichnen den Tastaturfokus wiederherstellen */
+function keep(fn){const a=document.activeElement,box=a?.closest?.('#fac,#list,#views'),s=box&&a.tagName==='BUTTON'?'#'+box.id+' button'+Object.entries(a.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):'';fn();if(s)document.querySelector(s)?.focus({preventScroll:true})}
+const show=()=>{const n=$('views'),b=n.querySelector('[aria-pressed=true]');if(b)n.scrollLeft=b.offsetLeft-n.offsetLeft-16},go=i=>{cur=i;F=copy(views()[i].f);lim=50;openId=null;draw();show()};
+const byId=i=>N.find(n=>n.id===+i),panel=on=>{$('panel').classList.toggle('on',on);document.body.style.overflow=on?'hidden':'';(on?$('reset'):$('open')).focus()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;keep(()=>{
+ if(s.k)toggle(s.k,s.d,s.v);
+ else if(s.i)go(+s.i)
+ else if(s.o){openId=openId===+s.o?null:+s.o;draw()}
+ else if(s.r){const n=byId(s.r);setRead([n],!n.read,n.read?'Als ungelesen markiert':'Als gelesen markiert')}
+ else if(s.x){if(!F.exc[s.x]?.includes(s.v))toggle('exc',s.x,s.v);toast(label(s.x,s.v)+' ausgeblendet')}
+ else if(s.only){F=blank({q:'#'+s.only,read:'a'});lim=50;draw()}
+ else if(b.id==='more'){lim+=50;draw()}
+ else if(b.id==='reset'){F=blank();cur=0;draw()}
+ else if(b.id==='all'){const L=N.filter(n=>hit(n,F)&&!n.read);setRead(L,true,L.length+' als gelesen markiert')}
+ else if(b.id==='delv'){own.splice(cur-BASE.length,1);store.set('views',own);cur=0;F=blank();draw();toast('Ansicht gelöscht')}
+ else if(b.parentNode.id==='toast'&&undo){undo.forEach(([n,v])=>{n.read=readMap[n.id]=v});undo=null;store.set('read2',readMap);$('toast').hidden=true;draw()}
+ });if(b.id==='open')panel(true);if(b.id==='done')panel(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('panel').classList.contains('on'))panel(false)});
+$('fac').addEventListener('toggle',e=>{const d=e.target.dataset.d;e.target.open?openF.add(d):openF.delete(d)},true);
+$('q').addEventListener('input',e=>{F.q=e.target.value;lim=50;draw()});
+$('vsel').onchange=e=>{if(e.target.value)go(+e.target.value)};$('read').onchange=e=>{F.read=e.target.value;draw()};$('days').onchange=e=>{F.days=+e.target.value;draw()};$('over').onchange=e=>{F.over=e.target.checked;draw()};$('wait').onchange=e=>{F.wait=e.target.checked;draw()};$('group').onchange=e=>{group=e.target.value;draw()};
+$('save').onsubmit=e=>{e.preventDefault();const n=$('vname').value.trim();if(!n){toast('Bitte einen Namen eingeben');$('vname').focus();return}
+ const i=own.findIndex(v=>v.n===n),v={n,f:copy(F)};if(i<0)own.push(v);else own[i]=v;cur=BASE.length+(i<0?own.length-1:i);store.set('views',own);$('vname').value='';draw();if($('panel').classList.contains('on'))panel(false);show();toast(`„${n}“ gespeichert, oben als Reiter`)};
+addEventListener('claude:export',e=>e.detail.setRows('#list',N.map(n=>({Betreff:n.subject,Projekt:n.project,Grund:REASON[n.reason],Meldung:n.text,Von:n.actor,Seite:n.side,Abteilung:n.dept,Status:n.status,Priorität:n.prio,Zeit:new Date(n.at).toLocaleString('de-DE'),Gelesen:n.read?'ja':'nein'}))));
+draw();show();
+}</script></body></html>
