@@ -306,6 +306,12 @@ let ivT;function setIv(){clearInterval(ivT);const m=+$('iv').value;if(m)ivT=setI
 $('iv').value=String(raw.get('iv')??1);if(!$('iv').value)$('iv').value='1';$('iv').hidden=!CFG;$('iv').onchange=()=>{raw.set('iv',+$('iv').value);setIv()};
 $('origin').textContent=location.origin;$('redir').textContent=HERE;
 const dialog=c=>{$('oname').value=c?.name||'';$('ourl').value=c?.url||'';$('ocid').value=c?.id||'';$('ofld').value=!c?.field||STD.includes(c.field)?STD[0]:c.field;$('cerr').textContent='';$('off').hidden=!c;$('dlg').showModal()};
+/* Einrichtungslink: #url=…&id=…&name=… füllt das Fenster nur aus, angemeldet wird erst per Knopf */
+function setup(){const h=new URLSearchParams(location.hash.slice(1));if(!h.has('url')||!h.has('id'))return;history.replaceState(null,'',location.pathname+location.search);
+ let u;try{u=new URL(h.get('url'))}catch{}if(u?.protocol!=='https:'){msg('Der Einrichtungslink enthält keine gültige https-Adresse.');return}
+ const url=u.origin+u.pathname.replace(/\/+$/,''),id=h.get('id').trim(),old=INST.find(i=>i.url===url);
+ if(old&&old.id===id&&raw.get('tok.'+url)){if(old!==CFG)swap(url);return}
+ if($('dlg').open)$('dlg').close();dialog({name:(h.get('name')||old?.name||'').slice(0,40),url,id,field:old?.field});$('off').hidden=true}
 const swap=async url=>{busy('Wechsel …');await queue;raw.set('act',url);location.replace(HERE)};
 $('conn').textContent=CFG?'Verbindung':'Verbinden';$('conn').onclick=()=>dialog(CFG);$('inst').hidden=!CFG;
 if(CFG)$('inst').innerHTML=INST.map(i=>`<option value="${esc(i.url)}">${esc(i.name)}</option>`).join('')+'<option value="+">Instanz hinzufügen …</option>';
@@ -319,5 +325,5 @@ $('cf').onsubmit=async e=>{e.preventDefault();let u;try{u=new URL($('ourl').valu
 $('off').onclick=async()=>{await queue;clearCache();const t=raw.get(TOK);if(t)try{await fetch(CFG.url+'/oauth/revoke',{method:'POST',credentials:'omit',body:new URLSearchParams({client_id:CFG.id,token:t.r||t.a})})}catch{}raw.set(TOK,null);const l=INST.filter(i=>i!==CFG);raw.set('list',l.length?l:null);raw.set('act',l[0]?.url);location.replace(HERE)};
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',N.map(n=>({Betreff:n.subject,Projekt:n.project,Grund:label('reason',n.reason),Meldung:n.text,Von:n.actor,Seite:n.side,Zuordnung:n.dept,Status:n.status,Priorität:n.prio,Zeit:new Date(n.at).toLocaleString('de-DE'),Gelesen:n.read?'ja':'nein'}))));
-$('demo').hidden=!!CFG;$('ref').hidden=!CFG;fold(!!raw.get('fold'));draw();show();start();
+$('demo').hidden=!!CFG;$('ref').hidden=!CFG;fold(!!raw.get('fold'));draw();show();start();setup();addEventListener('hashchange',setup);
 }</script></body></html>
